@@ -1,19 +1,101 @@
-# Agent Framework
-langgraph>=0.0.20
-langchain>=0.1.0
-anthropic>=0.18.0
+# ============================================
+# LangGraph & LangChain
+# ============================================
+# M3 pins 0.2.x (spec §9.1). AsyncPostgresSaver lives in this line's aio module;
+# langgraph 0.3+ is a separate API break, not required for async checkpoints.
+langgraph>=0.2.0,<0.3.0
+# M3: langgraph.checkpoint.postgres.aio.AsyncPostgresSaver. <2.0.25 keeps the
+# langgraph 0.2.x pairing: 2.0.25+ requires langgraph-checkpoint 2.1.x, which
+# targets langgraph>=0.5 (import-time incompatibility warning).
+langgraph-checkpoint-postgres>=2.0.13,<2.0.25
+# M3: keep the checkpoint base on the 2.0.x line verified with langgraph 0.2.76.
+langgraph-checkpoint>=2.0.10,<2.1.0
+# M3: AsyncPostgresSaver uses psycopg 3 + psycopg_pool. [binary] bundles libpq.
+psycopg[binary,pool]>=3.2.0
+langchain>=0.2.0
+langchain-core>=0.2.0
+langchain-anthropic>=0.1.4
+langchain-community>=0.2.0
 
-# HTTP Client
-httpx>=0.26.0
-pydantic>=2.5.0
+# ============================================
+# LLM providers
+# ============================================
+anthropic>=0.18.1
+openai>=1.12.0
 
-# MCP
-mcp>=0.1.0
-
-# Testing
-pytest>=7.4.0
-pytest-asyncio>=0.21.0
-
-# Development
-uvicorn>=0.25.0
+# ============================================
+# Web framework
+# ============================================
 fastapi>=0.109.0
+uvicorn[standard]>=0.25.0
+websockets>=12.0
+python-multipart>=0.0.6
+
+# ============================================
+# Database
+# ============================================
+asyncpg>=0.29.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.0
+pgvector>=0.2.4
+sqlalchemy[asyncio]>=2.0.23
+greenlet>=3.0.0
+
+# ============================================
+# Redis
+# ============================================
+redis>=5.0.1
+hiredis>=2.3.2
+
+# ============================================
+# HTTP client
+# ============================================
+httpx>=0.26.0
+aiohttp>=3.9.1
+
+# ============================================
+# JWT (M2 MCP delegation tokens)
+# ============================================
+PyJWT>=2.8.0
+
+# ============================================
+# Validation & config
+# ============================================
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-dotenv>=1.0.0
+
+# ============================================
+# Resilience & logging
+# ============================================
+tenacity>=8.2.3
+structlog>=23.3.0
+python-json-logger>=2.0.7
+
+# ============================================
+# Monitoring (optional hooks for later milestones)
+# ============================================
+prometheus-client>=0.19.0
+
+# ============================================
+# MCP (requires Python 3.10+; project targets 3.12+)
+# ============================================
+mcp>=0.1.0
+# Pin for prebuilt wheels (avoid long source builds on macOS)
+cryptography==43.0.3
+
+# ============================================
+# Testing
+# ============================================
+pytest>=7.4.3
+pytest-asyncio>=0.21.1
+pytest-cov>=4.1.0
+pytest-mock>=3.12.0
+pytest-httpx>=0.30.0
+faker>=20.1.0
+
+# ============================================
+# Dev tools (optional)
+# ============================================
+black>=23.12.1
+ruff>=0.1.9

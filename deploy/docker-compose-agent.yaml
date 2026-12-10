@@ -1,21 +1,30 @@
-version: '3.8'
+version: "3.8"
 
 services:
   postgres-agent:
-    image: postgres:14
+    image: pgvector/pgvector:pg14
     container_name: 221b-agent-postgres
     environment:
-      POSTGRES_USER: agent
-      POSTGRES_PASSWORD: agent-password
+      POSTGRES_USER: b221
+      POSTGRES_PASSWORD: dev-password-change-me
       POSTGRES_DB: 221b_agent
     ports:
-      - "5433:5432"  # 避免与业务库冲突
+      - "5433:5432"
     volumes:
       - agent_pg_data:/var/lib/postgresql/data
-      - ./db/agent-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
-      - ./db/agent-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "agent"]
+      test: ["CMD-SHELL", "pg_isready -U b221 -d 221b_agent"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: 221b-agent-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5

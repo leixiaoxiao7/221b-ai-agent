@@ -1,21 +1,27 @@
 """221b AI Agent skeleton."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
-from pydantic import BaseModel
 
-app = FastAPI(title="221b-ai-agent")
-
-
-class Query(BaseModel):
-    text: str
-
-
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
+from api.health import router as health_router
+from api.quick_query import router as quick_query_router
+from api.query import router as query_router
+from core.checkpointer import dispose_checkpointer
+from core.database import dispose_engine
+from graphs.quick_query_graph import dispose_compiled_quick_query_graph
 
 
-@app.post("/query")
-async def query(q: Query):
-    # LangGraph orchestration is not implemented yet.
-    return {"result": f"Received: {q.text}"}
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Release DB pools on shutdown."""
+    yield
+    await dispose_compiled_quick_query_graph()
+    await dispose_checkpointer()
+    await dispose_engine()
+
+
+app = FastAPI(title="221b-ai-agent", lifespan=lifespan)
+app.include_router(health_router)
+app.include_router(query_router)
+app.include_router(quick_query_router)
