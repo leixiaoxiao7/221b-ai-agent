@@ -94,6 +94,24 @@ curl -s -X POST http://localhost:7000/query/quick \
   -d '{"case_id":"case-hk-001","query_type":"case_brief","user_id":"analyst_david"}'
 ```
 
+## M5: GraphGen and ReportGen
+
+- `POST /graph/generate` — rule-only graph (`resolve_seeds → expand → aggregate → render_spec`). Body: `case_id`, optional `node_ids` or `node_id`, `max_hops` or `depth` (1–3, default 2). No LLM.
+- `POST /report/analysis` — one `LLMRouter.call_with_fallback` (`task_type=report`). Optional `trace` needs `from_account`, `since`, `until` inside 31 days. Needs `DEEPSEEK_API_KEY` or `ANTHROPIC_API_KEY`.
+- Both use `thread_id == case_id` and checkpoint namespaces `graph_gen` / `report_gen`.
+
+`case-hk-001` in the rich seed has no graph members. A case with accounts, such as `case-hk-012` / `node-acct-case-hk-012-001`, returns nodes and edges.
+
+```bash
+curl -s -X POST http://127.0.0.1:7000/graph/generate \
+  -H 'Content-Type: application/json' \
+  -d '{"case_id":"case-hk-012","node_id":"node-acct-case-hk-012-001","depth":2}'
+
+curl -s -X POST http://127.0.0.1:7000/report/analysis \
+  -H 'Content-Type: application/json' \
+  -d '{"case_id":"case-hk-001","output_language":"zh-HK"}'
+```
+
 ## Test
 
 ```bash

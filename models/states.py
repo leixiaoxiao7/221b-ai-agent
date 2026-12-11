@@ -37,15 +37,71 @@ class QuickQueryState(TypedDict, total=False):
     metadata: dict[str, Any]
 
 
-class ReportGenerationState(TypedDict, total=False):
-    """Report generation graph state (M4.3 placeholder)."""
+class GraphGenState(TypedDict, total=False):
+    """State for GraphGenerationGraph (M5.1). thread_id == case_id."""
 
     case_id: str
     thread_id: str
-    report_type: str  # "analysis" | "fund_trace"
+    sub: str
+    tenant: str
+    run_id: str
+
+    # Input (API: optional node_id, depth → max_hops)
+    node_id: Optional[str]
+    node_ids: list[str]
+    max_hops: int
+
+    # Intermediate
+    seeds: list[str]
+    neighborhoods: list[Any]
+    graph_raw: Optional[Any]
+    aggregates: Optional[dict[str, Any]]
+
+    # Output
+    render_spec: Optional[Any]
+    error: Optional[str]
+
+    metadata: dict[str, Any]
+
+
+class ReportGenerationState(TypedDict, total=False):
+    """ReportGenerationGraph state. report_type stays ``analysis``."""
+
+    case_id: str
+    thread_id: str
+    report_type: str
     sections: list[dict]
     final_report: Optional[str]
+
+    sub: str
+    tenant: str
+    run_id: str
+    output_language: str
+    node_id: Optional[str]
+    max_hops: int
+    from_account: Optional[str]
+    since: Optional[str]
+    until: Optional[str]
+    to_account: Optional[str]
+    min_amount_minor: Optional[int]
+    trace_max_hops: Optional[int]
+    trace_max_paths: Optional[int]
+
+    case_brief: Optional[dict[str, Any]]
+    graph_data: Optional[dict[str, Any]]
+    fund_trace: Optional[dict[str, Any]]
+    mcp_errors: list[str]
+    retrieved_memory: list[Any]
+    report_markdown: str
+    evidence_citations: list[str]
+    invalid_citations: list[str]
+    llm_provider: Optional[str]
+    llm_model: Optional[str]
+    error: Optional[str]
     metadata: dict[str, Any]
+
+
+ReportGenState = ReportGenerationState
 
 
 class ChatbotState(TypedDict, total=False):

@@ -96,6 +96,29 @@ async def async_client(test_app):
         yield ac
 
 
+def dispose_agent_async_resources() -> None:
+    """Forget loop-bound pools between tests.
+
+    ``AsyncPostgresSaver`` locks are bound to the loop that created them.
+    TestClient gives each test a new loop, so awaiting ``close()`` here would
+    run on the wrong loop. Dropping the singletons lets the next test open
+    a fresh pool. The process lifespan still closes pools on the serving loop.
+    """
+    import core.checkpointer as checkpointer
+    import core.database as database
+    import graphs.graph_generation_graph as graph_generation
+    import graphs.quick_query_graph as quick_query
+    import graphs.report_generation_graph as report_generation
+
+    checkpointer._checkpointer = None
+    checkpointer._pool = None
+    database._engine = None
+    database._session_factory = None
+    graph_generation._compiled = None
+    quick_query._compiled = None
+    report_generation._compiled = None
+
+
 @pytest.fixture
 async def integration_redis(test_settings: Settings) -> AsyncGenerator:
     import redis.asyncio as redis

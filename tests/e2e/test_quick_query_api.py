@@ -28,6 +28,10 @@ def e2e_env(monkeypatch):
     monkeypatch.setenv("MCP_GATEWAY_URL", "http://localhost:8100")
     monkeypatch.setenv("MCP_MAX_RETRIES", "0")
     clear_settings_cache()
+    yield
+    from tests.conftest import dispose_agent_async_resources
+
+    dispose_agent_async_resources()
 
 
 @pytest.mark.e2e
