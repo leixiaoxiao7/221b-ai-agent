@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
@@ -24,8 +23,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["report"])
 
+from utils.trace_window import (
+    validate_min_amount_minor,
+    validate_trace_max_hops,
+    validate_trace_max_paths,
+    validate_trace_times,
+)
+
 _LANGS = {"zh-HK", "zh-CN", "en"}
-_TRACE_WINDOW = timedelta(days=31)
 
 
 class TraceRequest(BaseModel):
@@ -62,14 +67,6 @@ class ReportAnalysisResponse(BaseModel):
     elapsed_ms: int = 0
 
 
-def _parse_rfc3339(value: str) -> datetime:
-    text = value.replace("Z", "+00:00")
-    parsed = datetime.fromisoformat(text)
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed
-
-
 def _validate(request: ReportAnalysisRequest) -> None:
     if request.output_language not in _LANGS:
         raise HTTPException(
@@ -86,30 +83,21 @@ def _validate(request: ReportAnalysisRequest) -> None:
             status_code=400,
             detail="trace requires from_account, since, and until",
         )
-    try:
-        since = _parse_rfc3339(trace.since)
-        until = _parse_rfc3339(trace.until)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=400,
-            detail="since and until must be RFC3339",
-        ) from exc
-    if until <= since:
-        raise HTTPException(status_code=400, detail="until must be after since")
-    if until - since > _TRACE_WINDOW:
-        raise HTTPException(status_code=400, detail="trace window exceeds 31 days")
-    if trace.max_hops is not None and (trace.max_hops < 1 or trace.max_hops > 6):
-        raise HTTPException(
-            status_code=400,
-            detail="trace.max_hops must be between 1 and 6",
-        )
-    if trace.max_paths is not None and (trace.max_paths < 1 or trace.max_paths > 20):
-        raise HTTPException(
-            status_code=400,
-            detail="trace.max_paths must be between 1 and 20",
-        )
-    if trace.min_amount_minor is not None and trace.min_amount_minor < 0:
-        raise HTTPException(status_code=400, detail="min_amount_minor must be >= 0")
+    time_err = validate_trace_times(trace.since, trace.until)
+    if time_err:
+        raise HTTPException(status_code=400, detail=time_err)
+    if trace.max_hops is not None:
+        err = validate_trace_max_hops(trace.max_hops)
+        if err:
+            raise HTTPException(status_code=400, detail=err)
+    if trace.max_paths is not None:
+        err = validate_trace_max_paths(trace.max_paths)
+        if err:
+            raise HTTPException(status_code=400, detail=err)
+    if trace.min_amount_minor is not None:
+        err = validate_min_amount_minor(trace.min_amount_minor)
+        if err:
+            raise HTTPException(status_code=400, detail=err)
 
 
 def _mcp_http_status(exc: MCPError) -> int:

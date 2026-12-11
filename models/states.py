@@ -116,11 +116,29 @@ class ChatbotState(TypedDict, total=False):
 
 
 class SOPExecutionState(TypedDict, total=False):
-    """SOP execution graph state (M4.5 placeholder)."""
+    """SOPExecutionGraph state (M6). thread_id == case_id."""
 
+    case_id: str
     thread_id: str
     sop_id: str
+    params: dict[str, Any]
+
+    sub: str
+    tenant: str
+    run_id: str
+
+    domain_id: Optional[str]
+    sop_name: Optional[str]
+    version: Optional[int]
+    sop_steps: Optional[list[dict]]
+
     current_step: int
+    total_steps: int
     step_results: list[dict]
+    completed_steps: int
     final_output: Optional[Any]
+
+    status: str
+    error: Optional[str]
+    error_type: Optional[str]
     metadata: dict[str, Any]

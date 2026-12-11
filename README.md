@@ -7,6 +7,7 @@ Python AI Agent skeleton for the 221b AML investigation platform.
 - `GET /health` → `{"status":"ok"}`
 - `POST /query` echoes the text (`{"result":"Received: …"}`)
 - `POST /query/quick` runs **QuickQueryGraph** (MCP only, no LLM): `case_brief`, `evidence_list`, `account_info`
+- `POST /sop/execute` runs **SOPExecutionGraph** (MCP only, no LLM)
 
 M0 adds `config/settings.py`, `services/llm/`, and `services/voice/` (mock/real providers).
 
@@ -110,6 +111,30 @@ curl -s -X POST http://127.0.0.1:7000/graph/generate \
 curl -s -X POST http://127.0.0.1:7000/report/analysis \
   -H 'Content-Type: application/json' \
   -d '{"case_id":"case-hk-001","output_language":"zh-HK"}'
+```
+
+## M6: SOP execution (zero LLM)
+
+- `POST /sop/execute` — `load_sop → execute_steps` graph, checkpoint namespace `sop_exec`.
+- Optional: `POST /sop/templates`, `GET /sop/templates?domain_id=`, `GET /sop/templates/{sop_id}`.
+- Demo seed: `psql … -f deploy/db/sop-seed.sql` (same as `agent-sop-seed.sql`; `sop-fund-trace-basic` / `aml-hk`).
+
+Needs **Go agent door** `:8100` and **Agent PG** `:5433`. Same delegation secret as QuickQuery.
+
+```bash
+curl -s -X POST http://127.0.0.1:7000/sop/execute \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "case_id":"case-hk-012",
+    "sop_id":"sop-fund-trace-basic",
+    "user_id":"analyst_david",
+    "params":{
+      "name":"张伟",
+      "from_account":"6220001",
+      "since":"2024-06-01T00:00:00Z",
+      "until":"2024-06-15T00:00:00Z"
+    }
+  }'
 ```
 
 ## Test

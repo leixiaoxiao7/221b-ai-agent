@@ -109,6 +109,7 @@ def dispose_agent_async_resources() -> None:
     import graphs.graph_generation_graph as graph_generation
     import graphs.quick_query_graph as quick_query
     import graphs.report_generation_graph as report_generation
+    import graphs.sop_execution_graph as sop_execution
 
     checkpointer._checkpointer = None
     checkpointer._pool = None
@@ -117,6 +118,7 @@ def dispose_agent_async_resources() -> None:
     graph_generation._compiled = None
     quick_query._compiled = None
     report_generation._compiled = None
+    sop_execution._compiled = None
 
 
 @pytest.fixture
