@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from api.graph import router as graph_router
 from api.health import router as health_router
+from api.memory import router as memory_router
 from api.quick_query import router as quick_query_router
 from api.query import router as query_router
 from api.report import router as report_router
@@ -32,6 +33,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="221b-ai-agent", lifespan=lifespan)
 app.include_router(health_router)
+app.include_router(memory_router)
 app.include_router(query_router)
 app.include_router(quick_query_router)
 app.include_router(graph_router)

@@ -3,7 +3,11 @@
 import pytest
 
 from nodes.report_gen_nodes import extract_citations
-from utils.prompts import TRACE_DISCLAIMER, build_report_messages
+from utils.prompts import (
+    TRACE_DISCLAIMER,
+    build_report_messages,
+    project_report_context,
+)
 
 
 @pytest.mark.unit
@@ -46,3 +50,24 @@ def test_prompt_contains_required_phrases():
     assert "zh-HK" in blob
     assert "amount_minor" in blob
     assert "未調用 trace_funds" in blob or "未调用 trace_funds" in blob
+    assert "retrieved_memory 只是提示，引用仍然只能是 evidence[].id，不得把记忆当成证据。" in blob
+
+
+@pytest.mark.unit
+def test_prompt_inserts_state_memory_and_defaults_empty():
+    assert project_report_context({"fund_trace": None})["retrieved_memory"] == []
+    messages = build_report_messages(
+        {
+            "case_brief": {"evidence": [{"id": "ev-case-hk-001-001"}]},
+            "graph_data": None,
+            "fund_trace": None,
+            "output_language": "zh-HK",
+            "retrieved_memory": [
+                {"memory_id": "mem_abc123def456", "memory_fact": "earlier note"},
+            ],
+        }
+    )
+    user = messages[1]["content"]
+    assert "mem_abc123def456" in user
+    assert "earlier note" in user
+    assert '"retrieved_memory": []' not in user

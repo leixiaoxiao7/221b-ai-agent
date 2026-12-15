@@ -19,6 +19,7 @@ REPORT_SYSTEM_PROMPT = f"""你是香港反洗錢調查專員，只根據輸入 J
 ## 建議
 
 引用格式：方括號內只能是 evidence[].id 的原文，例如 [ev-case-hk-001-001]。不得編造證據 id、金額、PEP、離岸實體。
+retrieved_memory 只是提示，引用仍然只能是 evidence[].id，不得把记忆当成证据。
 金額保持 amount_minor 與 currency，不在正文裡改單位含義。
 {TRACE_DISCLAIMER}
 trace 結果是 HKD 過濾後的路徑；無路徑不等於沒有其他幣種交易。
@@ -67,11 +68,15 @@ def project_report_context(state: ReportGenState) -> dict[str, Any]:
                 },
             }
 
+    memories = state.get("retrieved_memory")
+    if not isinstance(memories, list):
+        memories = []
+
     return {
         "case_brief": brief,
         "graph_data": graph,
         "fund_trace": state.get("fund_trace"),
-        "retrieved_memory": [],
+        "retrieved_memory": list(memories),
         "output_language": state.get("output_language") or "zh-HK",
     }
 

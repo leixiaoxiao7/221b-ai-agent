@@ -1,4 +1,4 @@
-"""ReportGen nodes: parallel MCP, memory stub, one LLM call, citation check."""
+"""ReportGen nodes: parallel MCP, memory recall, one LLM call, citation check."""
 
 from __future__ import annotations
 
@@ -9,9 +9,12 @@ from typing import Any, Callable
 
 from langgraph.graph import END
 
+from config.settings import get_settings
+from core.database import get_db_session
 from models.states import ReportGenState
 from services.llm.router import LLMRouter, TaskComplexity
 from services.mcp_client import MCPClient
+from services.memory_service import MemoryService
 from utils.parallel import parallel_mcp_calls
 from utils.prompts import build_report_messages
 
@@ -176,11 +179,61 @@ async def mcp_parallel(state: ReportGenState) -> dict[str, Any]:
     return out
 
 
+_REPORT_MEMORY_LIMIT = 8
+
+
+def _merge_memories(batches: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for batch in batches:
+        for item in batch:
+            if not isinstance(item, dict):
+                continue
+            memory_id = item.get("memory_id")
+            if not memory_id:
+                continue
+            key = str(memory_id)
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(item)
+            if len(merged) >= _REPORT_MEMORY_LIMIT:
+                return merged
+    return merged
+
+
 async def memory_recall(state: ReportGenState) -> dict[str, Any]:
     metadata = dict(state.get("metadata") or {})
-    metadata["memory"] = "stub"
+    if not get_settings().enable_memory:
+        metadata["memory"] = "stub"
+        metadata.setdefault("cache", "skipped")
+        return {"retrieved_memory": [], "metadata": metadata}
+
     metadata.setdefault("cache", "skipped")
-    return {"retrieved_memory": [], "metadata": metadata}
+    case_id = state["case_id"]
+    # Recall by case id only. Do not synthesize a chatbot query.
+    async with get_db_session() as db:
+        service = MemoryService(db)
+        batches = [
+            await service.search(
+                case_id,
+                "case",
+                case_id,
+                limit=_REPORT_MEMORY_LIMIT,
+            )
+        ]
+        sub = state.get("sub")
+        if isinstance(sub, str) and sub.strip():
+            batches.append(
+                await service.search(
+                    case_id,
+                    "user",
+                    sub.strip(),
+                    limit=_REPORT_MEMORY_LIMIT,
+                )
+            )
+    metadata["memory"] = "recalled"
+    return {"retrieved_memory": _merge_memories(batches), "metadata": metadata}
 
 
 def route_after_memory(state: ReportGenState) -> str:
